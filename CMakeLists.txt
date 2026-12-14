@@ -131,7 +131,10 @@ else()
     add_library(droidnew SHARED ${ALL_SRCS} ${DROID_PLATFORM_SRCS})
     target_link_libraries(droidnew PRIVATE android log EGL GLESv3 aaudio m dl)
     target_compile_definitions(droidnew PRIVATE DROID_PLATFORM_ANDROID=1)
-    target_link_options(droidnew PRIVATE "-Wl,-z,max-page-size=16384")
+    # --rosegment: keep read-only data out of the executable segment. The ROM
+    # asset installer patches placeholders in rodata at runtime, which is only
+    # possible on non-executable pages (Android enforces W^X).
+    target_link_options(droidnew PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--rosegment")
 endif()
 
 add_dependencies(droidnew droid_generated)

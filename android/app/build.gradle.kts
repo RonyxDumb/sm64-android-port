@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.droidnew"
-        minSdk = 26          // AAudio
+        minSdk = 29          // Android 10+: AAudio usage attributes, separate read-only segment
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"

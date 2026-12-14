@@ -157,6 +157,8 @@ static int sSourceRate = 32000;
 static int sDeviceRate = 48000;
 static double sResamplePos;  /* fractional read position (callback thread) */
 static atomic_bool sAudioRestart;
+static bool sAudioWanted;  /* platform_audio_init has run */
+static bool sWasPaused;    /* stream closed because the app went to the background */
 
 static aaudio_data_callback_result_t audio_cb(AAudioStream *stream, void *user, void *audioData, int32_t frames) {
     int16_t *out = audioData;
@@ -218,13 +220,19 @@ static void audio_open(void) {
     AAudioStreamBuilder_setErrorCallback(b, audio_error_cb, NULL);
     if (AAudioStreamBuilder_openStream(b, &sStream) != AAUDIO_OK) {
         platform_log("AAudio: openStream failed");
+        droid_diag(DIAG_AUDIO, "audio: AAudio stream could not be opened");
         sStream = NULL;
     } else {
         sDeviceRate = AAudioStream_getSampleRate(sStream);
         /* double buffering at burst size keeps latency low without glitches */
         AAudioStream_setBufferSizeInFrames(sStream, AAudioStream_getFramesPerBurst(sStream) * 2);
-        AAudioStream_requestStart(sStream);
-        platform_log("AAudio: %d Hz, burst %d", sDeviceRate, AAudioStream_getFramesPerBurst(sStream));
+        {
+            aaudio_result_t res = AAudioStream_requestStart(sStream);
+            platform_log("AAudio: %d Hz, burst %d, start %d", sDeviceRate, AAudioStream_getFramesPerBurst(sStream),
+                         (int) res);
+            droid_diag(DIAG_AUDIO, "audio %d Hz, burst %d, %s", sDeviceRate, AAudioStream_getFramesPerBurst(sStream),
+                       res == AAUDIO_OK ? "running" : AAudio_convertResultToText(res));
+        }
     }
     AAudioStreamBuilder_delete(b);
 }
@@ -239,6 +247,7 @@ static void audio_close(void) {
 
 void platform_audio_init(int sampleRate) {
     sSourceRate = sampleRate;
+    sAudioWanted = true;
     audio_open();
 }
 
@@ -358,7 +367,7 @@ void platform_set_frame_rate(float fps) {
 bool platform_poll(void) {
     bool blocked = false;
 
-    if (atomic_exchange(&sAudioRestart, false)) {
+    if (atomic_exchange(&sAudioRestart, false) && sAudioWanted) {
         audio_close();
         audio_open();
     }
@@ -373,12 +382,13 @@ bool platform_poll(void) {
                 sSurfaceReleased = true;
                 pthread_cond_broadcast(&sCond);
             }
+            if (sPaused && !sWasPaused) {
+                sWasPaused = true;
+                audio_close();
+            }
             if (!blocked) {
                 blocked = true;
                 platform_rumble(0.0f);
-                if (sStream != NULL) {
-                    AAudioStream_requestPause(sStream);
-                }
                 pthread_mutex_unlock(&sLock);
                 settings_save();
                 pthread_mutex_lock(&sLock);
@@ -408,10 +418,17 @@ bool platform_poll(void) {
     }
     pthread_mutex_unlock(&sLock);
 
-    if (blocked && sStream != NULL) {
-        /* drop stale audio so sound doesn't lag after resuming */
+    if (blocked && sWasPaused && !sPaused) {
+        sWasPaused = false;
+    } else {
+        blocked = false;
+    }
+    if (blocked && sAudioWanted) {
+        /* coming back from the background: fresh stream (the device or route may
+         * have changed) and drop stale audio so sound doesn't lag */
+        audio_close();
         atomic_store(&sRingRead, atomic_load(&sRingWrite));
-        AAudioStream_requestStart(sStream);
+        audio_open();
     }
     return true;
 }

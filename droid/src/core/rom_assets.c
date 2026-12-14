@@ -280,6 +280,7 @@ struct ScanCtx {
     uintptr_t base;
     int found;
     int failed;
+    int inExec;   /* placeholders the linker put in an executable (unwritable) segment */
 };
 
 static void install_tag(uint8_t *p, struct ScanCtx *ctx) {
@@ -318,7 +319,7 @@ static int scan_phdr(struct dl_phdr_info *info, size_t sz, void *data) {
     for (i = 0; i < info->dlpi_phnum; i++) {
         const ElfW(Phdr) *ph = &info->dlpi_phdr[i];
         uint8_t *seg, *p, *end;
-        if (ph->p_type != PT_LOAD || (ph->p_flags & PF_X)) {
+        if (ph->p_type != PT_LOAD) {
             continue;
         }
         seg = (uint8_t *) (info->dlpi_addr + ph->p_vaddr);
@@ -329,7 +330,18 @@ static int scan_phdr(struct dl_phdr_info *info, size_t sz, void *data) {
             if (hit == NULL || hit + 16 > end) {
                 break;
             }
-            install_tag(hit, ctx);
+            if (ph->p_flags & PF_X) {
+                /* W^X: can't patch code pages. The build must keep rodata in its own
+                 * segment (-Wl,--rosegment); just count so the failure is visible. */
+                uint32_t idx, inv;
+                memcpy(&idx, hit + 4, 4);
+                memcpy(&inv, hit + 12, 4);
+                if ((idx ^ inv) == 0xFFFFFFFFu && idx < (uint32_t) gDroidAssetCount) {
+                    ctx->inExec++;
+                }
+            } else {
+                install_tag(hit, ctx);
+            }
             p = hit + 4;
         }
     }
@@ -365,7 +377,7 @@ static bool install_skyboxes(void) {
 int droid_find_bias(const void *addr, uintptr_t *bias);
 
 bool droid_assets_install(void) {
-    struct ScanCtx ctx = { 0, 0, 0 };
+    struct ScanCtx ctx = { 0, 0, 0, 0 };
     uint64_t t0 = platform_time_us();
     bool ok = true;
 
@@ -384,11 +396,12 @@ bool droid_assets_install(void) {
         ok = false;
     }
     mio0_cache_free();
-    platform_log("Installed %d asset blocks (%d failed) in %.1f ms", ctx.found, ctx.failed,
-                 (platform_time_us() - t0) / 1000.0);
+    platform_log("Installed %d asset blocks (%d failed, %d in code segment) in %.1f ms", ctx.found, ctx.failed,
+                 ctx.inExec, (platform_time_us() - t0) / 1000.0);
+    droid_diag(DIAG_ASSETS, "assets %d ok, %d failed, %d unwritable", ctx.found, ctx.failed, ctx.inExec);
     free(sRom);
     sRom = NULL;
-    return ok && ctx.failed == 0 && ctx.found > 0;
+    return ok && ctx.failed == 0 && ctx.inExec == 0 && ctx.found > 0;
 }
 
 struct BiasFind {

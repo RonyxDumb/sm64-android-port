@@ -1517,6 +1517,7 @@ void gfx_init(void) {
     reset_rsp_state();
     gfx_overlay_init();
     platform_log("gfx: %s / %s", (const char *) glGetString(GL_RENDERER), (const char *) glGetString(GL_VERSION));
+    droid_diag(DIAG_GFX, "%s", (const char *) glGetString(GL_RENDERER));
 }
 
 void gfx_run(void *displayList) {

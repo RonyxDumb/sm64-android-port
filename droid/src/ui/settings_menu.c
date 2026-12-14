@@ -382,6 +382,13 @@ void ui_menu_draw(void) {
         if (help != NULL) {
             gfx_overlay_text(gx + pad, fy, s, 0xA8B0C0FF, help);
         }
+        if (t->items == sSystem) {
+            /* status lines, handy for bug reports (screenshot this tab) */
+            int d;
+            for (d = 0; d < DIAG_COUNT; d++) {
+                gfx_overlay_text(gx + pad, fy - rowH * (DIAG_COUNT - d) * 0.42f, s, 0x8CC8A0FF, droid_diag_get(d));
+            }
+        }
         snprintf(buf, sizeof(buf), "DroidNew  |  %.0f fps  |  B / Back / tap outside to resume", droid_measured_fps());
         gfx_overlay_text(gx + pad, fy + rowH * 0.45f, s, 0x6A7388FF, buf);
     }

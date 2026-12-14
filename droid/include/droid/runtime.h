@@ -142,6 +142,11 @@ bool ui_menu_touch(int pointerId, enum DroidTouchPhase phase, float x, float y);
 void ui_menu_input(uint16_t pressedButtons, int8_t stickX, int8_t stickY);
 void ui_menu_draw(void);
 
+/* ---- diagnostics (shown on the settings menu's System tab) --------------- */
+enum DroidDiagSlot { DIAG_ASSETS, DIAG_AUDIO, DIAG_GFX, DIAG_COUNT };
+void droid_diag(int slot, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+const char *droid_diag_get(int slot);
+
 /* ---- misc ---------------------------------------------------------------- */
 uint64_t droid_frame_counter(void);
 float droid_measured_fps(void);

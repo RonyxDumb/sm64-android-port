@@ -30,16 +30,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build APKs (no ROM required)
+      - name: Build release APK (no ROM required)
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug assembleRelease
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Check native library layout
+        # Placeholders in rodata must be on non-executable pages (patched at runtime).
+        run: |
+          RE="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          SO=$(find android/app/build -path '*arm64-v8a*' -name libdroidnew.so | head -1)
+          "$RE" -lW "$SO"
+          "$RE" -lW "$SO" | awk '/LOAD/ && $7 ~ /E/ {x++} /LOAD/ {n++} END {print n " LOAD segments, " x " executable"}'
+          "$RE" -lW "$SO" | grep -A30 "Section to Segment" | grep -E "\.text" | grep -q "\.rodata" && { echo "rodata shares the executable segment"; exit 1; } || true
 
       - uses: actions/upload-artifact@v4
         with:
           name: DroidNew-apk
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/release/*.apk
 
   desktop:
     # Builds the SDL2 test harness used to develop the runtime without a device.
