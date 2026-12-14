@@ -65,8 +65,8 @@ void input_keyboard(int key, bool down) {
     enqueue(&ev);
 }
 
-void input_gyro(float pitchRate, float yawRate) {
-    struct Event ev = { EV_GYRO, 0, 0, { pitchRate, yawRate }, 0 };
+void input_gyro(float pitchDelta, float yawDelta) {
+    struct Event ev = { EV_GYRO, 0, 0, { pitchDelta, yawDelta }, 0 };
     enqueue(&ev);
 }
 
@@ -369,9 +369,8 @@ void input_update(void) {
                 break;
             case EV_GYRO:
                 if (gDroidSettings.gyroCamera) {
-                    /* ~1/120 s per sample is typical; integrate yaw in radians */
                     float yaw = ev.f[1] * (gDroidSettings.invertCameraX ? -1.0f : 1.0f);
-                    sGyroYawAccum += yaw * (1.0f / 120.0f) * gDroidSettings.gyroSensitivity / 100.0f;
+                    sGyroYawAccum += yaw * gDroidSettings.gyroSensitivity / 100.0f;
                 }
                 break;
         }
@@ -430,9 +429,9 @@ void input_update(void) {
         }
     }
 
-    /* gyro: each ~25 degrees of turn nudges Lakitu with a C-button tap */
+    /* gyro: each ~11 degrees of turn nudges Lakitu with a C-button tap */
     if (gDroidSettings.gyroCamera) {
-        const float step = 0.44f;
+        const float step = 0.20f;
         if (sGyroPulse > 0) {
             buttons |= DROID_BTN_CLEFT;
             sGyroPulse--;

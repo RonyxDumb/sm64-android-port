@@ -1,0 +1,52 @@
+name: DroidNew Android
+
+on:
+  push:
+    branches: [DroidNew]
+  pull_request:
+    branches: [DroidNew]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install NDK and CMake
+        run: sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Host tools for code generation
+        run: sudo apt-get update && sudo apt-get install -y clang python3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APKs (no ROM required)
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DroidNew-apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
+
+  desktop:
+    # Builds the SDL2 test harness used to develop the runtime without a device.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build libsdl2-dev libgles-dev python3
+      - name: Build
+        run: |
+          cmake -S . -B build-desktop -G Ninja -DDROID_DESKTOP=ON -DCMAKE_C_COMPILER=clang
+          ninja -C build-desktop

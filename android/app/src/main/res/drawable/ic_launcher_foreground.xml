@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generic gamepad glyph (no third-party artwork). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M36,42h36a14,14 0 0 1 14,14v4a10,10 0 0 1 -18,6l-4,-5h-20l-4,5a10,10 0 0 1 -18,-6v-4a14,14 0 0 1 14,-14z"/>
+    <path android:fillColor="#2D6CDF" android:pathData="M37,49h4v5h5v4h-5v5h-4v-5h-5v-4h5z"/>
+    <path android:fillColor="#E04040" android:pathData="M70,52m-3,0a3,3 0 1 0 6,0a3,3 0 1 0 -6,0"/>
+    <path android:fillColor="#30C040" android:pathData="M64,58m-3,0a3,3 0 1 0 6,0a3,3 0 1 0 -6,0"/>
+</vector>

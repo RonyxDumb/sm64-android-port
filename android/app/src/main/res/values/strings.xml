@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DroidNew</string>
+    <string name="launcher_title">DroidNew</string>
+    <string name="launcher_subtitle">Native Android port of the Super Mario 64 decompilation</string>
+    <string name="rom_needed">Select your own legally dumped Super Mario 64 (USA) ROM to begin. It is copied into the app\'s private storage; nothing is uploaded.</string>
+    <string name="rom_ok">ROM verified: Super Mario 64 (USA)</string>
+    <string name="rom_wrong">This ROM is not Super Mario 64 (USA). Only the USA release is supported.</string>
+    <string name="rom_unreadable">Could not read that file.</string>
+    <string name="select_rom">Select ROM</string>
+    <string name="change_rom">Change ROM</string>
+    <string name="play">Play</string>
+    <string name="importing">Checking ROM…</string>
+    <string name="hint">In game: tap ≡ at the top (or press Back / Select) for DroidNew settings.</string>
+    <string name="error_assets">The ROM could not be unpacked. Please select it again.</string>
+    <string name="error_gles">This device does not support OpenGL ES 3.0.</string>
+    <string name="error_stopped">The game stopped unexpectedly.</string>
+</resources>

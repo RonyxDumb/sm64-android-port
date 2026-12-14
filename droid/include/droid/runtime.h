@@ -88,7 +88,7 @@ enum DroidKey {
     DROID_KEY_COUNT
 };
 void input_keyboard(int key, bool down);            /* enum DroidKey */
-void input_gyro(float pitchRate, float yawRate);    /* rad/s */
+void input_gyro(float pitchDelta, float yawDelta);  /* radians turned since the last sample */
 /* Game-thread side */
 void input_update(void);
 void input_get_n64(uint16_t *buttons, int8_t *stickX, int8_t *stickY);
