@@ -991,6 +991,12 @@ typedef short ENVMIX_STATE[40];
 
 #endif
 
+#ifdef DROIDNEW
+/* 64-bit native builds execute audio commands immediately instead of
+   serialising them into a list (an Acmd no longer fits in a u64). */
+#include "droid/abi_hle.h"
+#endif
+
 #endif /* _LANGUAGE_C */
 
 #endif /* !_ABI_H_ */

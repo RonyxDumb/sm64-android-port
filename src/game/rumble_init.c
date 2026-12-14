@@ -241,6 +241,8 @@ void func_sh_8024CA04(void) {
     gCurrRumbleSettings.unk0C = 4;
 }
 
+void rumble_thread_step(void);
+
 static void thread6_rumble_loop(UNUSED void *a0) {
     OSMesg msg;
 
@@ -254,7 +256,18 @@ static void thread6_rumble_loop(UNUSED void *a0) {
     while (TRUE) {
         // Block until VI
         osRecvMesg(&gRumbleThreadVIMesgQueue, &msg, OS_MESG_BLOCK);
+#ifdef DROIDNEW
+        rumble_thread_step();
+    }
+}
 
+/**
+ * DroidNew: one iteration of the rumble thread, driven directly by the VI
+ * emulation instead of a blocking N64 thread.
+ */
+void rumble_thread_step(void) {
+    {
+#endif
         update_rumble_data_queue();
         update_rumble_pak();
 
@@ -296,6 +309,11 @@ void cancel_rumble(void) {
 
 void create_thread_6(void) {
     osCreateMesgQueue(&gRumbleThreadVIMesgQueue, &gRumbleThreadVIMesgBuf, 1);
+#ifdef DROIDNEW
+    cancel_rumble();
+    sRumblePakThreadActive = TRUE;
+    return;
+#endif
     osCreateThread(&gRumblePakThread, 6, thread6_rumble_loop, NULL, gThread6Stack + 0x2000, 30);
     osStartThread(&gRumblePakThread);
 }
@@ -304,6 +322,10 @@ void rumble_thread_update_vi(void) {
     if (!sRumblePakThreadActive) {
         return;
     }
+#ifdef DROIDNEW
+    rumble_thread_step();
+    return;
+#endif
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmultichar"

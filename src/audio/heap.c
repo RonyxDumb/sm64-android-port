@@ -1089,6 +1089,11 @@ void wait_for_audio_frames(s32 frames) {
     gAudioFrameCount = 0;
     // Sound thread will update gAudioFrameCount
     while (gAudioFrameCount < frames) {
+#ifdef DROIDNEW
+        // Single-threaded port: run retraces (and thus audio frames) inline.
+        extern void droid_vi_retrace(void);
+        droid_vi_retrace();
+#endif
         // spin
     }
 }

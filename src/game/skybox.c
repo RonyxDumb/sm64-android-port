@@ -217,6 +217,39 @@ Vtx *make_skybox_rect(s32 tileIndex, s8 colorIndex) {
  * The row and column are converted into an index into the skybox's tile list, which is then drawn in
  * world space so that the tiles will rotate with the camera.
  */
+#ifdef DROIDNEW
+/* Extra columns on either side so the sky fills displays wider than 4:3. */
+#define SKYBOX_EXTRA_COLS_LEFT 2
+#define SKYBOX_EXTRA_COLS_RIGHT 1
+#define SKYBOX_GRID_COLS (3 + SKYBOX_EXTRA_COLS_LEFT + SKYBOX_EXTRA_COLS_RIGHT)
+
+void draw_skybox_tile_grid(Gfx **dlist, s8 background, s8 player, s8 colorIndex) {
+    s32 row;
+    s32 col;
+    s32 baseRow = sSkyBoxInfo[player].upperLeftTile / SKYBOX_COLS;
+    s32 baseCol = sSkyBoxInfo[player].upperLeftTile % SKYBOX_COLS;
+
+    for (row = 0; row < 3; row++) {
+        for (col = -SKYBOX_EXTRA_COLS_LEFT; col < 3 + SKYBOX_EXTRA_COLS_RIGHT; col++) {
+            s32 c = baseCol + col;
+            s32 srcCol = ((c % 8) + 8) % 8; // the image repeats every 8 columns
+            s32 tileIndex = (baseRow + row) * SKYBOX_COLS + srcCol;
+            const u8 *const texture =
+                (*(SkyboxTexture *) segmented_to_virtual(sSkyboxTextures[background]))[tileIndex];
+            Vtx *vertices = make_skybox_rect(tileIndex, colorIndex);
+            s32 dx = (c - srcCol) * SKYBOX_TILE_WIDTH;
+            s32 i;
+
+            for (i = 0; vertices != NULL && i < 4; i++) {
+                vertices[i].v.ob[0] += dx;
+            }
+            gLoadBlockTexture((*dlist)++, 32, 32, G_IM_FMT_RGBA, texture);
+            gSPVertex((*dlist)++, VIRTUAL_TO_PHYSICAL(vertices), 4, 0);
+            gSPDisplayList((*dlist)++, dl_draw_quad_verts_0123);
+        }
+    }
+}
+#else
 void draw_skybox_tile_grid(Gfx **dlist, s8 background, s8 player, s8 colorIndex) {
     s32 row;
     s32 col;
@@ -234,6 +267,7 @@ void draw_skybox_tile_grid(Gfx **dlist, s8 background, s8 player, s8 colorIndex)
         }
     }
 }
+#endif
 
 void *create_skybox_ortho_matrix(s8 player) {
     f32 left = sSkyBoxInfo[player].scaledX;
@@ -264,7 +298,11 @@ void *create_skybox_ortho_matrix(s8 player) {
  * Creates the skybox's display list, then draws the 3x3 grid of tiles.
  */
 Gfx *init_skybox_display_list(s8 player, s8 background, s8 colorIndex) {
+#ifdef DROIDNEW
+    s32 dlCommandCount = 5 + (3 * SKYBOX_GRID_COLS) * 7;
+#else
     s32 dlCommandCount = 5 + (3 * 3) * 7; // 5 for the start and end, plus 9 skybox tiles
+#endif
     void *skybox = alloc_display_list(dlCommandCount * sizeof(Gfx));
     Gfx *dlist = skybox;
 
